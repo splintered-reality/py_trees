@@ -10,9 +10,12 @@
 
 import unittest
 from enum import Enum
+from functools import partial
 from typing import Any
+from unittest.mock import patch
 
-from py_trees.ports_utils import apply_type_hints, convert_str_to_type
+from py_trees import ports_utils
+from py_trees.ports_utils import apply_type_hints, collect_type_hints, convert_str_to_type
 
 
 class StdoutLogger:
@@ -218,6 +221,61 @@ class TestApplyTypeHints(unittest.TestCase):
         success, converted = apply_type_hints(NoKwargsTarget, raw, self.logger)
         self.assertFalse(success)
         self.assertEqual(converted["totally_unknown"], "value")
+
+
+class HintsBase:
+    def __init__(self, name: str, speed: float = 1.0):  # pragma: no cover - only signature used
+        pass
+
+
+class HintsChild(HintsBase):
+    def __init__(self, count: int, **kwargs: Any):  # pragma: no cover - only signature used
+        super().__init__(**kwargs)
+
+
+class TestTypeHintsOfPartials(unittest.TestCase):
+    def test_partial_of_class_includes_parent_hints(self) -> None:
+        expected = {"count": int, "name": str, "speed": float, "kwargs": Any}
+        self.assertEqual(collect_type_hints(HintsChild), expected)
+        self.assertEqual(collect_type_hints(partial(HintsChild, count=1)), expected)
+        self.assertEqual(collect_type_hints(partial(partial(HintsChild, count=1), name="n")), expected)
+
+    def test_apply_type_hints_converts_parent_param_through_partial(self) -> None:
+        success, converted = apply_type_hints(partial(HintsChild, count=1), {"speed": "2.5"})
+        self.assertTrue(success)
+        self.assertEqual(converted["speed"], 2.5)
+        self.assertIsInstance(converted["speed"], float)
+
+
+class TestTypeHintsCache(unittest.TestCase):
+    def setUp(self) -> None:
+        ports_utils._cached_type_hints.cache_clear()
+
+    def test_class_signatures_are_read_once_for_all_its_partials(self) -> None:
+        with patch.object(ports_utils.inspect, "signature", wraps=ports_utils.inspect.signature) as signature:
+            apply_type_hints(HintsChild, {"speed": "1.0"})
+            reads_for_first_call = signature.call_count
+            apply_type_hints(partial(HintsChild, count=1), {"speed": "2.0"})
+            apply_type_hints(partial(HintsChild, count=2), {"name": "n"})
+
+        self.assertGreater(reads_for_first_call, 0)
+        self.assertEqual(signature.call_count, reads_for_first_call)
+
+    def test_function_signature_is_read_once(self) -> None:
+        def build(a_int: int) -> None:  # pragma: no cover - only signature used
+            pass
+
+        with patch.object(ports_utils.inspect, "signature", wraps=ports_utils.inspect.signature) as signature:
+            self.assertEqual(apply_type_hints(build, {"a_int": "1"}), (True, {"a_int": 1}))
+            self.assertEqual(apply_type_hints(build, {"a_int": "2"}), (True, {"a_int": 2}))
+
+        signature.assert_called_once()
+
+    def test_cached_hints_are_read_only(self) -> None:
+        hints = ports_utils._get_type_hints(HintsChild)
+        with self.assertRaises(TypeError):
+            hints["count"] = str  # type: ignore[index]
+        self.assertEqual(collect_type_hints(HintsChild)["count"], int)
 
 
 if __name__ == "__main__":
