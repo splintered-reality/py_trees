@@ -11,7 +11,7 @@
 import unittest
 from enum import Enum
 from functools import partial
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 from py_trees import ports_utils
@@ -274,7 +274,7 @@ class TestTypeHintsCache(unittest.TestCase):
     def test_cached_hints_are_read_only(self) -> None:
         hints = ports_utils._get_type_hints(HintsChild)
         with self.assertRaises(TypeError):
-            hints["count"] = str  # type: ignore[index]
+            cast(Any, hints)["count"] = str
         self.assertEqual(collect_type_hints(HintsChild)["count"], int)
 
 
