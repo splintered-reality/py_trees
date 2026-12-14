@@ -13,13 +13,14 @@
 # Imports
 ##############################################################################
 
+import functools
 import importlib
 import inspect
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from enum import Enum
-from types import UnionType
+from types import MappingProxyType, UnionType
 from typing import Any, Protocol, Union, get_args, get_origin
 
 import py_trees
@@ -275,8 +276,12 @@ def collect_type_hints(constructor: Callable) -> dict[str, Any]:
     The most-derived annotation for a given parameter name wins: walking the MRO
     from subclass to base and only recording the first hint seen per parameter.
 
+    A ``functools.partial`` is unwrapped first, so a partial of a class (as used to
+    alias nodes in a node registry) gets the same hints as the class itself.
+
     Args:
-        constructor: A class (whose ``__init__`` chain is inspected) or a callable.
+        constructor: A class (whose ``__init__`` chain is inspected), a callable,
+            or a ``functools.partial`` of either.
 
     Returns:
         dict[str, Any]: Mapping of parameter name to its type annotation. Parameters
@@ -285,6 +290,7 @@ def collect_type_hints(constructor: Callable) -> dict[str, Any]:
             (typically under the key ``"kwargs"``) so callers can fall back to it
             for keys that don't have their own individual type hint.
     """
+    constructor = _unwrap_partial(constructor)
     classes = constructor.__mro__ if inspect.isclass(constructor) else (constructor,)
 
     hints: dict[str, Any] = {}
@@ -310,6 +316,23 @@ def collect_type_hints(constructor: Callable) -> dict[str, Any]:
             hints[pname] = param.annotation
 
     return hints
+
+
+def _unwrap_partial(constructor: Callable) -> Callable:
+    """Return the callable wrapped by (possibly nested) ``functools.partial`` objects."""
+    while isinstance(constructor, functools.partial):
+        constructor = constructor.func
+    return constructor
+
+
+@functools.cache
+def _cached_type_hints(constructor: Callable) -> Mapping[str, Any]:
+    """Return :func:`collect_type_hints` for an already unwrapped *constructor*, computed once per process.
+
+    Constructor signatures are assumed not to change at runtime. The result is read-only,
+    since it is shared by every caller.
+    """
+    return MappingProxyType(collect_type_hints(constructor))
 
 
 def apply_type_hints(
@@ -344,7 +367,13 @@ def apply_type_hints(
     if logger is None:
         logger = NOOP_LOGGER
 
-    hints = collect_type_hints(constructor)
+    # Read each class or function signature only once (unhashable callables cannot be cached).
+    unwrapped = _unwrap_partial(constructor)
+    hints: Mapping[str, Any]
+    try:
+        hints = _cached_type_hints(unwrapped)
+    except TypeError:
+        hints = collect_type_hints(unwrapped)
 
     converted: dict[str, Any] = {}
     success = True
