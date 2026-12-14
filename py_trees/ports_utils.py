@@ -335,16 +335,6 @@ def _cached_type_hints(constructor: Callable) -> Mapping[str, Any]:
     return MappingProxyType(collect_type_hints(constructor))
 
 
-def _get_type_hints(constructor: Callable) -> Mapping[str, Any]:
-    """Return the type hints of *constructor*, reading each class or function signature only once."""
-    constructor = _unwrap_partial(constructor)
-    try:
-        return _cached_type_hints(constructor)
-    except TypeError:
-        # Unhashable callables cannot be cached.
-        return collect_type_hints(constructor)
-
-
 def apply_type_hints(
     constructor: Callable,
     kwargs: dict[str, Any],
@@ -377,7 +367,13 @@ def apply_type_hints(
     if logger is None:
         logger = NOOP_LOGGER
 
-    hints = _get_type_hints(constructor)
+    # Read each class or function signature only once (unhashable callables cannot be cached).
+    unwrapped = _unwrap_partial(constructor)
+    hints: Mapping[str, Any]
+    try:
+        hints = _cached_type_hints(unwrapped)
+    except TypeError:
+        hints = collect_type_hints(unwrapped)
 
     converted: dict[str, Any] = {}
     success = True

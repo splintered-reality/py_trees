@@ -272,7 +272,7 @@ class TestTypeHintsCache(unittest.TestCase):
         signature.assert_called_once()
 
     def test_cached_hints_are_read_only(self) -> None:
-        hints = ports_utils._get_type_hints(HintsChild)
+        hints = ports_utils._cached_type_hints(HintsChild)
         with self.assertRaises(TypeError):
             cast(Any, hints)["count"] = str
         self.assertEqual(collect_type_hints(HintsChild)["count"], int)
