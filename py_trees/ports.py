@@ -15,6 +15,7 @@
 
 import copy
 import warnings
+import weakref
 from abc import ABC
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
@@ -49,6 +50,13 @@ CONST_PREFIX = "__const_"
 # also a separator of pytrees namespace. Therefore, we replace it. Only limitation is that
 # any values that contain the actual DOT_REPLACEMENT string cannot be used as direct values.
 DOT_REPLACEMENT = "__DOT__"
+
+
+def _delete_storage_keys(storage_keys: set[str]) -> None:
+    """Delete the values of the given keys from the blackboard and empty the set."""
+    for storage_key in storage_keys:
+        py_trees.blackboard.Blackboard.storage.pop(storage_key, None)
+    storage_keys.clear()
 
 
 def decode_const_value(key: str) -> str:
@@ -399,6 +407,11 @@ class PortsMixin(_MixinBase):
         self._blackboard_client: py_trees.blackboard.Client | None = None
         self._subtree_namespace: str | None = None
         self._ports_logger: PortsLogger | None = None
+        # Storage keys named after this node (default and constant port keys). Nothing else can reach
+        # them, so their values are deleted once this node is garbage collected.
+        self._own_storage_keys: set[str] = set()
+        self._own_storage_keys_finalizer = weakref.finalize(self, _delete_storage_keys, self._own_storage_keys)
+        self._own_storage_keys_finalizer.atexit = False
         # The name under which this behavior class is registered (e.g., in a registry).
         # Usually corresponds to the class name, but can also be an alias for a partial instantiation.
         # Defaults to the actual class name if not provided.
@@ -470,6 +483,7 @@ class PortsMixin(_MixinBase):
             if port in self.input_ports():
                 if CONST_PREFIX in key:
                     local_key = self._constant_storage_key(port)
+                    self._own_storage_keys.add(local_key)
                     # Register write access temporarily to put constant value
                     self._blackboard_client.register_key(key=local_key, access=py_trees.common.Access.WRITE)
 
@@ -529,6 +543,7 @@ class PortsMixin(_MixinBase):
         for port in self.input_ports():
             if port not in port_remappings:
                 storage_key = self._default_port_storage_key(port)
+                self._own_storage_keys.add(storage_key)
                 self.log_debug(f"Port {port}: Registering key '{storage_key}' for reading [default]")
                 self._blackboard_client.register_key(
                     key=port,
@@ -539,6 +554,7 @@ class PortsMixin(_MixinBase):
         for port in self.output_ports():
             if port not in port_remappings:
                 storage_key = self._default_port_storage_key(port)
+                self._own_storage_keys.add(storage_key)
                 self.log_debug(f"Port {port}: Registering key '{storage_key}' for writing [default]")
                 self._blackboard_client.register_key(
                     key=port,
@@ -560,6 +576,22 @@ class PortsMixin(_MixinBase):
         # shared by every instance of this class.
         self._set_output(port_name, copy.deepcopy(port_information.default_value))
         self.log_debug(f"Port {port_name}: Seeded default value '{port_information.default_value}'.")
+
+    def unregister_ports(self) -> None:
+        """
+        Release this node's blackboard entries now, instead of when the node is garbage collected.
+
+        Unregisters the node's blackboard client and deletes the values of the node's own keys (default and
+        constant port keys). Values of remapped keys stay, other nodes may still read them. The ports cannot
+        be used again until :meth:`setup_ports` is called. Does nothing if the ports are not set up.
+        """
+        client = self._blackboard_client
+        if client is None:
+            return
+        client.unregister(clear=False)
+        _delete_storage_keys(self._own_storage_keys)
+        self.blackboards = [blackboard for blackboard in self.blackboards if blackboard is not client]
+        self._blackboard_client = None
 
     @property
     def subtree_namespace(self) -> str:

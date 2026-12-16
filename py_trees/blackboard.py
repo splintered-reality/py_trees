@@ -70,6 +70,7 @@ import operator
 import re
 import typing
 import uuid
+import weakref
 
 from . import common, console, utilities
 
@@ -391,6 +392,28 @@ class Blackboard:
         Blackboard.metadata.clear()
         Blackboard.clients.clear()
         Blackboard.activity_stream = None
+
+    @staticmethod
+    def _forget_client(client_id: uuid.UUID, remappings: dict[str, str]) -> None:
+        """
+        Remove a garbage collected client from the client and key registries.
+
+        Stored values are kept, other clients or later trees may still read them.
+
+        Args:
+            client_id: unique identifier of the client
+            remappings: the client's key remappings, i.e. the storage keys it was registered on
+        """
+        for remapped_key in set(remappings.values()):
+            key_metadata = Blackboard.metadata.get(remapped_key)
+            if key_metadata is None:
+                continue
+            key_metadata.read.discard(client_id)
+            key_metadata.write.discard(client_id)
+            key_metadata.exclusive.discard(client_id)
+            if not (key_metadata.read or key_metadata.write or key_metadata.exclusive):
+                del Blackboard.metadata[remapped_key]
+        Blackboard.clients.pop(client_id, None)
 
     @staticmethod
     def absolute_name(namespace: str, key: str) -> str:
@@ -835,6 +858,16 @@ class Client:
         super().__setattr__("required", set())
         super().__setattr__("remappings", {})
         Blackboard.clients[super().__getattribute__("unique_identifier")] = self.name
+        # The registries only hold this client's id, so they would keep it (and keep it blocking
+        # exclusive writes) forever after it is garbage collected. Stored values are kept.
+        finalizer = weakref.finalize(
+            self,
+            Blackboard._forget_client,
+            super().__getattribute__("unique_identifier"),
+            super().__getattribute__("remappings"),
+        )
+        finalizer.atexit = False
+        super().__setattr__("_finalizer", finalizer)
 
     def id(self) -> uuid.UUID:
         """
@@ -1219,6 +1252,7 @@ class Client:
         """
         self.unregister_all_keys(clear)
         del Blackboard.clients[super().__getattribute__("unique_identifier")]
+        super().__getattribute__("_finalizer").detach()
 
     def unregister_all_keys(self, clear: bool = True) -> None:
         """
@@ -1353,13 +1387,20 @@ class Client:
             KeyError if the key has not been previously registered
         """
         key = Blackboard.absolute_name(super().__getattribute__("namespace"), key)
-        remapped_key = super().__getattribute__("remappings")[key]
-        super().__getattribute__("read").discard(key)  # doesn't throw exceptions if it not present
-        super().__getattribute__("write").discard(key)
-        super().__getattribute__("exclusive").discard(key)
-        Blackboard.metadata[remapped_key].read.discard(super().__getattribute__("unique_identifier"))
-        Blackboard.metadata[remapped_key].write.discard(super().__getattribute__("unique_identifier"))
-        Blackboard.metadata[remapped_key].exclusive.discard(super().__getattribute__("unique_identifier"))
+        remappings = super().__getattribute__("remappings")
+        remapped_key = remappings[key]
+        unique_identifier = super().__getattribute__("unique_identifier")
+        key_metadata = Blackboard.metadata[remapped_key]
+        for client_keys, key_clients in (
+            (super().__getattribute__("read"), key_metadata.read),
+            (super().__getattribute__("write"), key_metadata.write),
+            (super().__getattribute__("exclusive"), key_metadata.exclusive),
+        ):
+            client_keys.discard(key)  # doesn't throw exceptions if it not present
+            # Several keys of this client may be remapped to the same storage key, keep the
+            # client registered there while any of them still has this access.
+            if not any(remappings[other_key] == remapped_key for other_key in client_keys):
+                key_clients.discard(unique_identifier)
         if (
             (not Blackboard.metadata[remapped_key].read)
             and (not Blackboard.metadata[remapped_key].write)

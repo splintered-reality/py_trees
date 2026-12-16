@@ -8,6 +8,7 @@
 # Imports
 ##############################################################################
 
+import gc
 import typing
 
 import pytest
@@ -716,3 +717,79 @@ def test_blackboard_static_names() -> None:
     print("Get 'bar' [{}]".format(Blackboard.get("bar")))
     assert Blackboard.get("bar") == "bar"
     assert Blackboard.get("/bar") == "bar"
+
+
+def test_garbage_collected_client_is_forgotten() -> None:
+    console.banner("Garbage Collected Client is Forgotten")
+    Blackboard.clear()
+    writer = py_trees.blackboard.Client(name="writer")
+    writer.register_key(key="/foo", access=py_trees.common.Access.WRITE)
+    writer.foo = "kept"
+    print("Drop the client")
+    del writer
+    gc.collect()
+    assert Blackboard.clients == {}
+    assert Blackboard.metadata == {}
+    assert Blackboard.storage == {"/foo": "kept"}
+
+
+def test_garbage_collected_client_keeps_other_clients_registered() -> None:
+    console.banner("Garbage Collected Client Keeps Other Clients Registered")
+    Blackboard.clear()
+    writer = py_trees.blackboard.Client(name="writer")
+    writer.register_key(key="/foo", access=py_trees.common.Access.WRITE)
+    reader = py_trees.blackboard.Client(name="reader")
+    reader.register_key(key="/foo", access=py_trees.common.Access.READ)
+    print("Drop the writer")
+    del writer
+    gc.collect()
+    assert Blackboard.clients == {reader.id(): "reader"}
+    assert Blackboard.metadata["/foo"].read == {reader.id()}
+    assert Blackboard.metadata["/foo"].write == set()
+
+
+def test_garbage_collected_exclusive_writer_does_not_block() -> None:
+    console.banner("Garbage Collected Exclusive Writer Does Not Block")
+    Blackboard.clear()
+
+    def register_exclusive_writer() -> None:
+        writer = py_trees.blackboard.Client(name="writer")
+        writer.register_key(key="/goal", access=py_trees.common.Access.EXCLUSIVE_WRITE)
+
+    register_exclusive_writer()
+    gc.collect()
+    print("Register a new exclusive writer - expecting no AttributeError")
+    register_exclusive_writer()
+
+
+def test_unregister_then_garbage_collect() -> None:
+    console.banner("Unregister then Garbage Collect")
+    Blackboard.clear()
+    writer = py_trees.blackboard.Client(name="writer")
+    writer.register_key(key="/foo", access=py_trees.common.Access.WRITE)
+    writer.unregister(clear=False)
+    other = py_trees.blackboard.Client(name="other")
+    other.register_key(key="/foo", access=py_trees.common.Access.WRITE)
+    del writer
+    gc.collect()
+    assert Blackboard.clients == {other.id(): "other"}
+    assert Blackboard.metadata["/foo"].write == {other.id()}
+
+
+def test_unregister_keys_remapped_to_the_same_storage_key() -> None:
+    console.banner("Unregister Keys Remapped to the Same Storage Key")
+    Blackboard.clear()
+    blackboard = py_trees.blackboard.Client(name="client")
+    blackboard.register_key(key="/storage", access=py_trees.common.Access.WRITE)
+    blackboard.register_key(key="alias", access=py_trees.common.Access.READ, remap_to="/storage")
+    blackboard.storage = "value"
+    print("Unregister the writer key, the alias must still be registered for reading")
+    blackboard.unregister_key("/storage", clear=False)
+    assert Blackboard.metadata["/storage"].read == {blackboard.id()}
+    assert Blackboard.metadata["/storage"].write == set()
+    assert blackboard.alias == "value"
+    print("Unregister the client - expecting no KeyError")
+    blackboard.unregister(clear=True)
+    assert Blackboard.clients == {}
+    assert Blackboard.metadata == {}
+    assert Blackboard.storage == {}
