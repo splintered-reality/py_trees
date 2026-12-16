@@ -140,6 +140,14 @@ The semantics are:
 
 Note that ``default_value=None`` means "no default declared" — ``None`` is not supported as a port value in any case.
 
+Releasing ports
+~~~~~~~~~~~~~~~
+
+The blackboard is process-wide and outlives every tree.
+When a node is garbage collected, its blackboard client is unregistered and the values of its own keys (unremapped and constant ports) are deleted.
+Values of remapped keys stay on the blackboard for other nodes or later trees to read.
+To release a node's entries at a known time instead, call :meth:`~py_trees.ports.PortsMixin.unregister_ports`.
+
 .. _ports-xml-parser-label:
 
 Experimental XML parser

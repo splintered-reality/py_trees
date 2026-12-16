@@ -8,6 +8,7 @@
 # Imports
 ##############################################################################
 
+import gc
 import unittest
 
 import py_trees
@@ -410,6 +411,126 @@ class TestPortDefaultValues(unittest.TestCase):
             node.setup_ports(port_remappings={"value": bad_key})
         self.assertIn("FloatPort", str(ctx.exception))
         self.assertIn("float_port_node", str(ctx.exception))
+
+
+class TestReleasingPorts(unittest.TestCase):
+    """A discarded node, or one whose ports are unregistered, leaves only the values of remapped keys behind."""
+
+    def setUp(self) -> None:
+        py_trees.blackboard.Blackboard.clear()
+
+    def assert_blackboard_holds_only(self, storage: dict) -> None:
+        blackboard = py_trees.blackboard.Blackboard
+        self.assertEqual((blackboard.clients, blackboard.metadata, blackboard.storage), ({}, {}, storage))
+
+    def test_constant_input_is_unregistered_and_its_value_deleted(self) -> None:
+        """A constant input registers two ports on one key; unregistering must not fail and must leave nothing."""
+        consumer = Consumer("constant")
+        consumer.setup_ports(port_remappings={"input": f"{CONST_PREFIX}hello"})
+        self.assertEqual(consumer.get_input("input"), "hello")
+
+        consumer.unregister_ports()
+
+        self.assert_blackboard_holds_only({})
+
+    def test_own_value_is_deleted_and_shared_value_is_kept(self) -> None:
+        own = Producer("own")
+        own.setup_ports()
+        shared = Producer("shared")
+        shared.setup_ports(port_remappings={"output": "/shared"})
+        own._set_output("output", "private")
+        shared._set_output("output", "kept")
+
+        own.unregister_ports()
+        shared.unregister_ports()
+
+        self.assert_blackboard_holds_only({"/shared": "kept"})
+
+    def test_seeded_output_default_is_deleted(self) -> None:
+        producer = DefaultingProducer("defaulting")
+        producer.setup_ports()
+
+        producer.unregister_ports()
+
+        self.assert_blackboard_holds_only({})
+
+    def test_shared_key_record_stays_until_every_node_using_it_is_unregistered(self) -> None:
+        """Unregistering one node must not break another node that still uses the same key."""
+        producer = Producer("producer")
+        producer.setup_ports(port_remappings={"output": "/shared"})
+        consumer = Consumer("consumer")
+        consumer.setup_ports(port_remappings={"input": "/shared"})
+        producer._set_output("output", "hello")
+
+        producer.unregister_ports()
+
+        self.assertIn("/shared", py_trees.blackboard.Blackboard.metadata)
+        self.assertEqual(consumer.get_input("input"), "hello")
+
+        consumer.unregister_ports()
+
+        self.assert_blackboard_holds_only({"/shared": "hello"})
+
+    def test_client_is_detached_from_the_behaviour(self) -> None:
+        producer = Producer("producer")
+        producer.setup_ports()
+        self.assertEqual(len(producer.blackboards), 1)
+
+        producer.unregister_ports()
+
+        self.assertEqual(producer.blackboards, [])
+
+    def test_unregistering_twice_or_before_setup_does_nothing(self) -> None:
+        never_set_up = Producer("never_set_up")
+        never_set_up.unregister_ports()
+
+        producer = Producer("producer")
+        producer.setup_ports()
+        producer.unregister_ports()
+        producer.unregister_ports()
+
+        self.assert_blackboard_holds_only({})
+
+    def test_ports_cannot_be_used_after_unregistering(self) -> None:
+        consumer = Consumer("consumer")
+        consumer.setup_ports(port_remappings={"input": "/shared"})
+
+        consumer.unregister_ports()
+
+        with self.assertRaises(RuntimeError):
+            consumer.get_input("input")
+
+    def test_ports_can_be_set_up_again_after_unregistering(self) -> None:
+        producer = Producer("producer")
+        producer.setup_ports(port_remappings={"output": "/shared"})
+        producer.unregister_ports()
+
+        producer.setup_ports(port_remappings={"output": "/shared"})
+        producer._set_output("output", "again")
+
+        self.assertEqual(py_trees.blackboard.Blackboard.storage, {"/shared": "again"})
+        self.assertEqual(len(producer.blackboards), 1)
+
+    def test_garbage_collected_tree_leaves_only_shared_values(self) -> None:
+        def run_tree() -> None:
+            shared_producer = Producer("shared_producer")
+            own_producer = Producer("own_producer")
+            constant_consumer = ConsumerProducer("constant_consumer")
+            root = py_trees.composites.Sequence(
+                name="root", memory=False, children=[shared_producer, own_producer, constant_consumer]
+            )
+            shared_producer.setup_ports(port_remappings={"output": "/shared"})
+            own_producer.setup_ports()
+            constant_consumer.setup_ports(port_remappings={"input": f"{CONST_PREFIX}hello"})
+            root.tick_once()
+            self.assertEqual(root.status, py_trees.common.Status.SUCCESS)
+
+        run_tree()
+        gc.collect()
+
+        self.assertEqual(set(py_trees.blackboard.Blackboard.storage), {"/shared"})
+        self.assertEqual(py_trees.blackboard.Blackboard.clients, {})
+        self.assertEqual(py_trees.blackboard.Blackboard.metadata, {})
 
 
 class _RegistryLeaf(BehaviourWithPorts, register=False):
