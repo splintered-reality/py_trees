@@ -9,6 +9,7 @@
 ##############################################################################
 
 import gc
+import types
 import typing
 
 import pytest
@@ -335,6 +336,35 @@ def test_nested_write() -> None:
             assert "KeyError" == context.typename
             py_trees.tests.print_assert_details("  substring match", "does not yet exist", f"{context.value}")
             assert "does not yet exist" in str(context.value)
+
+
+def test_deeply_nested_write() -> None:
+    console.banner("Deeply Nested Write")
+    Blackboard.clear()
+    client = py_trees.blackboard.Client(name="Client")
+    client.register_key(key="goal", access=py_trees.common.Access.WRITE)
+    position = types.SimpleNamespace(x=1)
+    goal = types.SimpleNamespace(pose=types.SimpleNamespace(position=position))
+    client.goal = goal
+    try:
+        assert client.set("goal.pose.position.x", 5)
+        py_trees.tests.print_assert_details("Client.set goal.pose.position.x", 5, client.get("goal.pose.position.x"))
+        assert client.get("goal.pose.position.x") == 5
+        assert not [name for name in vars(position) if "." in name]
+        assert "pose.position.x" not in vars(goal)
+        assert "position.x" not in vars(goal.pose)
+        assert not client.set("goal.missing.position.x", 1)
+        assert "missing.position.x" not in vars(goal)
+        Blackboard.set("goal.pose.position.x", 7)
+        py_trees.tests.print_assert_details(
+            "Blackboard.set goal.pose.position.x", 7, Blackboard.get("goal.pose.position.x")
+        )
+        assert Blackboard.get("goal.pose.position.x") == 7
+        with pytest.raises(AttributeError):
+            Blackboard.set("goal.missing.position.x", 1)
+        assert "missing.position.x" not in vars(goal)
+    finally:
+        client.unregister(clear=True)
 
 
 def test_key_filters() -> None:
