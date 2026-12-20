@@ -10,6 +10,7 @@
 
 import gc
 import typing
+import uuid
 
 import pytest
 
@@ -431,6 +432,24 @@ def test_dicts() -> None:
             value = bar.dude["Bob"]
             print(f"Read Bob's score: {value} [{5}]")
             assert value == 5
+
+
+def test_activity_stream_keeps_newest_items() -> None:
+    console.banner("Activity Stream Overflow")
+    stream = py_trees.blackboard.ActivityStream(maximum_size=3)
+    for value in range(10):
+        stream.push(
+            py_trees.blackboard.ActivityItem(
+                key="foo",
+                client_name="Client",
+                client_id=uuid.uuid4(),
+                activity_type=py_trees.blackboard.ActivityType.WRITE.value,
+                current_value=value,
+            )
+        )
+    values = [item.current_value for item in stream.data]
+    py_trees.tests.print_assert_details("kept values", [7, 8, 9], values)
+    assert values == [7, 8, 9]
 
 
 def test_static_get_set() -> None:
