@@ -118,6 +118,19 @@ def test_protect_against_multiple_parents() -> None:
     assert "parent" in str(context.value)
 
 
+def test_rejected_child_is_not_added() -> None:
+    console.banner("Rejected Child Is Not Added")
+    child = py_trees.behaviours.Success(name="Success")
+    first_parent = py_trees.composites.Selector(name="Selector", memory=False, children=[child])
+    second_parent = py_trees.composites.Sequence(name="Sequence", memory=True)
+    with pytest.raises(RuntimeError):
+        second_parent.add_child(child)
+    py_trees.tests.print_assert_details("second parent children", [], second_parent.children)
+    assert second_parent.children == []
+    assert child.parent is first_parent
+    assert first_parent.children == [child]
+
+
 def test_remove_nonexistant_child() -> None:
     console.banner("Remove non-existant child")
     root = py_trees.composites.Sequence(name="Sequence", memory=True)

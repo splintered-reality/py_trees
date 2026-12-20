@@ -210,9 +210,9 @@ class Composite(behaviour.Behaviour, abc.ABC):
         """
         if not isinstance(child, behaviour.Behaviour):
             raise TypeError(f"children must be behaviours, but you passed in {type(child)}")
-        self.children.append(child)
         if child.parent is not None:
             raise RuntimeError(f"behaviour '{child.name}' already has parent '{child.parent.name}'")
+        self.children.append(child)
         child.parent = self
         return child.id
 
