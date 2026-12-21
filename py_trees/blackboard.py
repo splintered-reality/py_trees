@@ -175,9 +175,10 @@ class ActivityStream:
         Args:
             activity_item: new item to append to the stream
         """
-        if len(self.data) > self.maximum_size:
-            self.data.pop()
         self.data.append(activity_item)
+        excess = len(self.data) - self.maximum_size
+        if excess > 0:
+            del self.data[:excess]
 
     def clear(self) -> None:
         """Delete all activities from the stream."""
