@@ -8,6 +8,7 @@
 # Imports
 ##############################################################################
 
+import typing
 import unittest
 from enum import Enum
 from functools import partial
@@ -87,6 +88,18 @@ class TestConvertStrToType(unittest.TestCase):
             convert_str_to_type("9, hello, true", tuple[int, str, bool]),
             (True, (9, "hello", True)),
         )
+
+    def test_variable_length_tuples(self) -> None:
+        self.assertEqual(convert_str_to_type("1,2,3", tuple[int, ...]), (True, (1, 2, 3)))
+        self.assertEqual(convert_str_to_type("1.5; 2.5", tuple[float, ...]), (True, (1.5, 2.5)))
+        self.assertEqual(convert_str_to_type("1,2,3", typing.Tuple[int, ...]), (True, (1, 2, 3)))  # noqa: UP006
+        self.assertEqual(convert_str_to_type("", tuple[int, ...]), (True, ()))
+
+    def test_fixed_tuple_arity_mismatch_reports_failure(self) -> None:
+        success, _ = convert_str_to_type("1,2,3", tuple[int, int])
+        self.assertFalse(success)
+        success, _ = convert_str_to_type("1", tuple[int, int])
+        self.assertFalse(success)
 
     def test_union_member_order_does_not_matter(self) -> None:
         # An unsupported member reports failure without raising, so it must not stop the

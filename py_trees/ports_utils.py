@@ -215,6 +215,11 @@ def convert_str_to_type(
     if origin is tuple:
         inner_types = get_args(target_type)
         parts = [p.strip() for p in re.split(r"[,;]", value)]
+        if len(inner_types) == 2 and inner_types[1] is Ellipsis:
+            parts = parts if value.strip() else []  # an empty value is an empty tuple
+            inner_types = (inner_types[0],) * len(parts)  # tuple[T, ...]
+        elif inner_types and len(parts) != len(inner_types):
+            return False, tuple(parts)
         converted = []
         for i, p in enumerate(parts):
             t = inner_types[i] if i < len(inner_types) else str
