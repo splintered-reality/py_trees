@@ -88,6 +88,19 @@ class KeyMetaData:
         self.exclusive: set[uuid.UUID] = set()
 
 
+def _set_nested_attribute(obj: typing.Any, attributes: str, value: typing.Any) -> None:
+    """
+    Set a possibly nested attribute, e.g. ``b.c`` on ``obj`` sets ``obj.b.c``.
+
+    Raises:
+        AttributeError: if an intermediate attribute does not exist
+    """
+    parent_path, _, attribute = attributes.rpartition(".")
+    if parent_path:
+        obj = operator.attrgetter(parent_path)(obj)
+    setattr(obj, attribute, value)
+
+
 class ActivityType(enum.Enum):
     """An enumerator representing the operation on a blackboard variable."""
 
@@ -280,7 +293,7 @@ class Blackboard:
         if not key_attributes:
             Blackboard.storage[key] = value
         else:
-            setattr(Blackboard.storage[key], key_attributes, value)
+            _set_nested_attribute(Blackboard.storage[key], key_attributes, value)
         Blackboard.metadata.setdefault(key, KeyMetaData())
 
     @staticmethod
@@ -1025,7 +1038,7 @@ class Client:
         else:
             blackboard_object = getattr(self, key)
             try:
-                setattr(blackboard_object, key_attributes, value)
+                _set_nested_attribute(blackboard_object, key_attributes, value)
                 return True
             except AttributeError:  # when the object doesn't have the attributes
                 return False
