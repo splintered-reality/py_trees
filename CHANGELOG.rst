@@ -1,3 +1,7 @@
+Forthcoming
+-----------
+* [utilities] Keep truncate output within the requested width for short and non-positive limits (`#536 <https://github.com/splintered-reality/py_trees/pull/536>`_)
+
 Release Notes
 =============
 
