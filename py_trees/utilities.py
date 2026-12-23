@@ -74,12 +74,20 @@ def truncate(original: str, length: int) -> str:
     """
     Provide an elided (...) version of a string if it is longer than desired.
 
+    For widths below three, use as many dots as the available width; non-positive
+    widths return an empty string.
+
     Args:
         original: string to elide
         length: constrain the elided string to this
     """
-    s = (original[: length - 3] + "...") if len(original) > length else original
-    return s
+    if length <= 0:
+        return ""
+    if len(original) <= length:
+        return original
+    if length < 3:
+        return "." * length
+    return original[: length - 3] + "..."
 
 
 ##############################################################################
