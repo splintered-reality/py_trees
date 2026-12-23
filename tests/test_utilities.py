@@ -41,6 +41,15 @@ def test_valid_filenames() -> None:
         assert utilities.get_valid_filename(name) == expected_name
 
 
+def test_truncate_respects_short_widths() -> None:
+    assert utilities.truncate("robot", 0) == ""
+    assert utilities.truncate("robot", 1) == "."
+    assert utilities.truncate("robot", 2) == ".."
+    assert utilities.truncate("robot", 3) == "..."
+    assert utilities.truncate("robot", 4) == "r..."
+    assert utilities.truncate("bot", 4) == "bot"
+
+
 def test_get_fully_qualified_name() -> None:
     console.banner("Fully Qualified Names")
     pairs = {
