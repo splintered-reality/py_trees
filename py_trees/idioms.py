@@ -105,8 +105,12 @@ def either_or(
 
     .. code-block:: python
 
-        task_one = py_trees.behaviours.TickCounter(name="Subtree 1", duration=2)
-        task_two = py_trees.behaviours.TickCounter(name="Subtree 2", duration=2)
+        task_one = py_trees.behaviours.TickCounter(
+            name="Subtree 1", duration=2, completion_status=py_trees.common.Status.SUCCESS
+        )
+        task_two = py_trees.behaviours.TickCounter(
+            name="Subtree 2", duration=2, completion_status=py_trees.common.Status.SUCCESS
+        )
         either_or = py_trees.idioms.either_or(
             name="EitherOr",
             conditions=[
