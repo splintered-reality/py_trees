@@ -177,6 +177,18 @@ def test_unset_blackboard_variable() -> None:
     assert "/foo" not in Blackboard.storage.keys()
 
 
+@pytest.mark.parametrize(
+    "key, message",
+    [("foo", "'foo' found and removed"), ("missing", "'missing' not found, nothing to remove")],
+)
+def test_unset_blackboard_variable_feedback_message(key: str, message: str) -> None:
+    console.banner("Unset Blackboard Variable Feedback Message")
+    create_blackboard()
+    clear = py_trees.behaviours.UnsetBlackboardVariable(name="Clear", key=key)
+    clear.tick_once()
+    assert clear.feedback_message == message
+
+
 def test_set_blackboard_variable() -> None:
     console.banner("Set Blackboard Variable")
     blackboard = create_blackboard()
