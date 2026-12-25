@@ -8,6 +8,8 @@
 # Imports
 ##############################################################################
 
+import pytest
+
 import py_trees
 import py_trees.console as console
 
@@ -187,3 +189,22 @@ def test_add_tick_remove_with_current_child() -> None:
     print(py_trees.display.unicode_tree(root, show_status=True))
     py_trees.tests.print_assert_details("Current Child", None, root.current_child)
     assert root.current_child is None
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_remove_or_replace_running_child_with_memory(replace: bool) -> None:
+    console.banner("Remove or Replace Running Child with Memory")
+    failure = py_trees.behaviours.Failure(name="Failure")
+    running = py_trees.behaviours.Running(name="Running")
+    root = py_trees.composites.Selector(name="Selector", memory=True, children=[failure, running])
+    root.tick_once()
+    assert root.current_child is running
+
+    if replace:
+        root.replace_child(running, py_trees.behaviours.Success(name="Success"))
+    else:
+        root.remove_child(running)
+    root.tick_once()
+
+    assert root.status == (py_trees.common.Status.SUCCESS if replace else py_trees.common.Status.FAILURE)
+    assert root.current_child is root.children[-1]
