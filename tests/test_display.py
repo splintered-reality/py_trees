@@ -222,5 +222,5 @@ def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
     (subgraph,) = graph.get_subgraphs()
     node_names = [node.get_name().strip('"') for node in subgraph.get_nodes()]
     assert {"check", "hidden", "/x", "/y"} <= set(node_names)
-    edges = {(edge.get_source().strip('"'), edge.get_destination().strip('"')) for edge in graph.get_edges()}
+    edges = {(str(edge.get_source()).strip('"'), str(edge.get_destination()).strip('"')) for edge in graph.get_edges()}
     assert {("/x", "check"), ("/y", "hidden")} <= edges
