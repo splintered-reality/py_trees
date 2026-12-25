@@ -907,6 +907,8 @@ class ForEach(Decorator):
         self.blackboard.register_key(key=self.target_key, access=common.Access.WRITE)
         self._iterator: typing.Iterator | None = None
         self._current_item: typing.Any | None = None
+        # tracked separately, since None is a valid item
+        self._exhausted = True
 
     def initialise(self) -> None:
         """Reset iteration on first tick."""
@@ -922,12 +924,14 @@ class ForEach(Decorator):
             if self._iterator is not None:
                 self._current_item = next(self._iterator)
                 self.blackboard.set(self.target_key, self._current_item)
+                self._exhausted = False
         except StopIteration:
             self._current_item = None
+            self._exhausted = True
 
     def update(self) -> common.Status:
         """Execute the child for the current item and manage iteration state."""
-        if self._current_item is None:
+        if self._exhausted:
             # no more items left
             return common.Status.SUCCESS
 
@@ -936,7 +940,7 @@ class ForEach(Decorator):
         if child_status == common.Status.SUCCESS:
             # move to next item
             self._advance()
-            if self._current_item is not None:
+            if not self._exhausted:
                 return common.Status.RUNNING
 
         return child_status
@@ -945,3 +949,4 @@ class ForEach(Decorator):
         """Reset on termination."""
         self._iterator = None
         self._current_item = None
+        self._exhausted = True

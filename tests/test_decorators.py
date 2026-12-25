@@ -744,6 +744,40 @@ def test_for_each_fixed(iterable: typing.Iterable[int]) -> None:
     assert blackboard.element == 3
 
 
+def test_for_each_none_item() -> None:
+    console.banner("ForEach - None is an item, not the end of the iterable")
+    child = py_trees.behaviours.StatusQueue(
+        name="S",
+        queue=[
+            py_trees.common.Status.SUCCESS,
+        ],
+        eventually=None,
+    )
+    blackboard = py_trees.blackboard.Client()
+    blackboard.register_key(key="element", access=py_trees.common.Access.READ)
+    blackboard.register_key(key="iterable", access=py_trees.common.Access.WRITE)
+    blackboard.iterable = [1, None, 3]
+    decorator = py_trees.decorators.ForEach(name="ForEach", child=child, source_key="iterable", target_key="element")
+
+    decorator.tick_once()  # complete first element; load second
+    print("\n--------- Tick 1 ---------\n")
+    print("decorator.status == py_trees.common.Status.RUNNING")
+    assert decorator.status == py_trees.common.Status.RUNNING
+    assert blackboard.element is None
+
+    decorator.tick_once()  # complete second element; load third
+    print("\n--------- Tick 2 ---------\n")
+    print("decorator.status == py_trees.common.Status.RUNNING")
+    assert decorator.status == py_trees.common.Status.RUNNING
+    assert blackboard.element == 3
+
+    decorator.tick_once()  # complete third element
+    print("\n--------- Tick 3 ---------\n")
+    print("decorator.status == py_trees.common.Status.SUCCESS")
+    assert decorator.status == py_trees.common.Status.SUCCESS
+    assert blackboard.element == 3
+
+
 def test_for_each_append() -> None:
     console.banner("ForEach - 3 + 2 elements")
     child = py_trees.behaviours.StatusQueue(
