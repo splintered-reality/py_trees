@@ -159,7 +159,7 @@ class SnapshotVisitor(VisitorBase):
         # blackboards
         for b in behaviour.blackboards:
             self.visited_blackboard_client_ids.add(b.id())
-            self.visited_blackboard_keys = self.visited_blackboard_keys | b.read | b.write | b.exclusive
+            self.visited_blackboard_keys |= {b.remappings[key] for key in b.read | b.write | b.exclusive}
 
 
 class DisplaySnapshotVisitor(SnapshotVisitor):

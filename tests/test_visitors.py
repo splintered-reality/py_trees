@@ -74,3 +74,18 @@ def test_snapshot_visitor() -> None:
         assert snapshot_visitor.changed is result
 
     print("Done")
+
+
+def test_snapshot_visitor_reports_remapped_keys() -> None:
+    console.banner("Snapshot Visitor Remapped Keys")
+    root = py_trees.behaviours.Success(name="Success")
+    client = root.attach_blackboard_client()
+    client.register_key(key="local", access=py_trees.common.Access.WRITE, remap_to="/global")
+    client.register_key(key="plain", access=py_trees.common.Access.READ)
+    tree = py_trees.trees.BehaviourTree(root)
+    snapshot_visitor = py_trees.visitors.SnapshotVisitor()
+    tree.visitors.append(snapshot_visitor)
+
+    tree.tick()
+
+    assert snapshot_visitor.visited_blackboard_keys == {"/global", "/plain"}
