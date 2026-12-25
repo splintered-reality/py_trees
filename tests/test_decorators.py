@@ -818,3 +818,18 @@ def test_for_each_delete() -> None:
     assert decorator.status == py_trees.common.Status.SUCCESS
     print("child.status == py_trees.common.Status.SUCCESS")
     assert child.status == py_trees.common.Status.SUCCESS
+
+
+def test_count_only_interrupts_while_running() -> None:
+    console.banner("Count Interrupts")
+    success = py_trees.decorators.Count(name="Success", child=py_trees.behaviours.Success(name="S"))
+    running = py_trees.decorators.Count(name="Running", child=py_trees.behaviours.Running(name="R"))
+    root = py_trees.composites.Sequence(name="Sequence", memory=True, children=[success, running])
+
+    root.tick_once()
+    root.stop(py_trees.common.Status.INVALID)
+    root.tick_once()
+    root.stop(py_trees.common.Status.INVALID)
+
+    assert success.interrupt_count == 0
+    assert running.interrupt_count == 2

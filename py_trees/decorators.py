@@ -565,7 +565,7 @@ class Count(Decorator):
     def terminate(self, new_status: common.Status) -> None:
         """Increment the completion / interruption counters."""
         self.logger.debug(f"{self.__class__.__name__}.terminate({self.status}->{new_status})")
-        if new_status == common.Status.INVALID:
+        if new_status == common.Status.INVALID and self.status == common.Status.RUNNING:
             self.interrupt_count += 1
         elif new_status == common.Status.SUCCESS:
             self.success_count += 1
