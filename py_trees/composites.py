@@ -402,8 +402,7 @@ class Selector(Composite):
             return
 
         # starting point
-        if self.memory:
-            assert self.current_child is not None  # should never be true, help mypy out
+        if self.memory and self.current_child is not None:
             index = self.children.index(self.current_child)
             # clear out preceding status' - not actually necessary but helps
             # visualise the case of memory vs no memory
