@@ -200,3 +200,27 @@ def test_render_dot_tree_unicode_names(tmp_path: pathlib.Path) -> None:
 
     dot = pathlib.Path(filenames["dot"]).read_text(encoding="utf-8")
     assert "动作一" in dot
+
+
+def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
+    """Behaviours that are not drawn keep their blackboard client as a separate node."""
+    py_trees.blackboard.Blackboard.clear()
+    check = py_trees.behaviours.CheckBlackboardVariableExists(name="check", variable_name="x")
+    inverter = py_trees.decorators.Inverter(name="inverter", child=check)
+    hidden = py_trees.behaviours.CheckBlackboardVariableExists(name="hidden", variable_name="y")
+    blackbox = py_trees.composites.Sequence(name="blackbox", memory=True, children=[hidden])
+    blackbox.blackbox_level = py_trees.common.BlackBoxLevel.DETAIL
+    root = py_trees.composites.Sequence(name="root", memory=True, children=[inverter, blackbox])
+
+    graph = py_trees.display.dot_tree(
+        root,
+        visibility_level=py_trees.common.VisibilityLevel.BIG_PICTURE,
+        collapse_decorators=True,
+        with_blackboard_variables=True,
+    )
+
+    (subgraph,) = graph.get_subgraphs()
+    node_names = [node.get_name().strip('"') for node in subgraph.get_nodes()]
+    assert {"check", "hidden", "/x", "/y"} <= set(node_names)
+    edges = {(edge.get_source().strip('"'), edge.get_destination().strip('"')) for edge in graph.get_edges()}
+    assert {("/x", "check"), ("/y", "hidden")} <= edges

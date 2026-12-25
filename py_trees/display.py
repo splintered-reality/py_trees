@@ -663,6 +663,9 @@ def dot_tree(
     if with_blackboard_variables:
         blackboard_id_name_map = {}
         for b in root.iterate():
+            # behaviours hidden by collapsed decorators or blackboxes have no node
+            if b.id not in behaviour_id_name_map:
+                continue
             for bb in b.blackboards:
                 blackboard_id_name_map[bb.id()] = behaviour_id_name_map[b.id]
         add_blackboard_nodes(blackboard_id_name_map)
