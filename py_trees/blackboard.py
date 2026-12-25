@@ -740,12 +740,12 @@ class Client:
             def __init__(self, name):
                 super().__init__(name=name)
                 self.blackboard = self.attach_blackboard_client(name="Foo Global")
-                self.parameters = self.attach_blackboard_client(name="Foo Params", namespace="foo_parameters_")
-                self.state = self.attach_blackboard_client(name="Foo State", namespace="foo_state_")
+                self.parameters = self.attach_blackboard_client(name="Foo Params", namespace="foo_parameters")
+                self.state = self.attach_blackboard_client(name="Foo State", namespace="foo_state")
 
-                # create a key 'foo_parameters_init' on the blackboard
+                # create a key '/foo_parameters/init' on the blackboard
                 self.parameters.register_key("init", access=py_trees.common.Access.READ)
-                # create a key 'foo_state_number_of_noodles' on the blackboard
+                # create a key '/foo_state/number_of_noodles' on the blackboard
                 self.state.register_key("number_of_noodles", access=py_trees.common.Access.WRITE)
 
             def initialise(self):
@@ -763,8 +763,8 @@ class Client:
         # could equivalently do directly via the Blackboard static methods if
         # not interested in tracking / visualising the application configuration
         configuration = py_trees.blackboard.Client(name="App Config")
-        configuration.register_key("foo_parameters_init", access=py_trees.common.Access.WRITE)
-        configuration.foo_parameters_init = 3
+        configuration.register_key("/foo_parameters/init", access=py_trees.common.Access.WRITE)
+        configuration.foo_parameters.init = 3
 
         foo = Foo(name="The Foo")
         for i in range(1, 8):

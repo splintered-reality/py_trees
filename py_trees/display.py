@@ -422,7 +422,7 @@ def dot_tree(
         .. code-block:: python
 
             # convert the pydot graph to a string object
-            print("{}".format(py_trees.display.dot_graph(root).to_string()))
+            print("{}".format(py_trees.display.dot_tree(root).to_string()))
     """
 
     def get_node_attributes(node: behaviour.Behaviour) -> tuple[str, str, str]:

@@ -98,7 +98,8 @@ ascii tree:
    behaviour_tree.tick()
    ascii_tree = py_trees.display.ascii_tree(
        behaviour_tree.root,
-       snapshot_information=snapshot_visitor)
+       visited=snapshot_visitor.visited,
+       previously_visited=snapshot_visitor.previously_visited
    )
    print(ascii_tree)
 
