@@ -1100,7 +1100,8 @@ class Client:
         name_components = name.split(".")
         key = name_components[0]
         key_attributes = ".".join(name_components[1:])
-        value = getattr(self, key)  # will run through client access checks in __getattr__
+        # not getattr(), a key such as 'name' or 'read' would return the client's attribute
+        value = self.__getattr__(key)  # runs the client access checks
         if key_attributes:
             try:
                 value = operator.attrgetter(key_attributes)(value)

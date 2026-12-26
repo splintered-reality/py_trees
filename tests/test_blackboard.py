@@ -259,6 +259,19 @@ def test_key_exists() -> None:
             assert "does not have read/write access" in str(context.value)
 
 
+def test_get_keys_named_like_client_attributes() -> None:
+    console.banner("Get Keys Named Like Client Attributes")
+    Blackboard.clear()
+    blackboard = py_trees.blackboard.Client(name="Writer")
+    for key in ("name", "namespace", "read", "set"):
+        blackboard.register_key(key=key, access=py_trees.common.Access.WRITE)
+        assert not blackboard.exists(key)
+        with pytest.raises(KeyError):
+            blackboard.get(key)
+        blackboard.set(key, "value of " + key)
+        assert blackboard.get(key) == "value of " + key == Blackboard.get(key)
+
+
 def test_nested_exists() -> None:
     console.banner("Nested Read")
     for create in blackboard_creators():
