@@ -1,10 +1,6 @@
 Release Notes
 =============
 
-Forthcoming
------------
-* [behaviours] Name the variable in the 'not found' feedback message of ``UnsetBlackboardVariable``
-
 2.6.0 (2026-09-10)
 ------------------
 * [ports] Do not raise error if a port value starts with a `/` (`#514 <https://github.com/splintered-reality/py_trees/issues/514>`_)
