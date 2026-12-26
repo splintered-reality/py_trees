@@ -867,3 +867,39 @@ def test_count_only_interrupts_while_running() -> None:
 
     assert success.interrupt_count == 0
     assert running.interrupt_count == 2
+
+
+@pytest.mark.parametrize("iterable", [[], (), iter([]), None])
+def test_for_each_empty(iterable: typing.Iterable[int] | None) -> None:
+    console.banner("ForEach - no elements")
+    child = py_trees.decorators.Count(name="Count", child=py_trees.behaviours.Success(name="S"))
+    blackboard = py_trees.blackboard.Client()
+    blackboard.register_key(key="iterable", access=py_trees.common.Access.WRITE)
+    blackboard.iterable = iterable
+    decorator = py_trees.decorators.ForEach(name="ForEach", child=child, source_key="iterable", target_key="element")
+
+    decorator.tick_once()
+    print("decorator.status == py_trees.common.Status.SUCCESS")
+    assert decorator.status == py_trees.common.Status.SUCCESS
+    print("child.status == py_trees.common.Status.INVALID (never ticked)")
+    assert child.status == py_trees.common.Status.INVALID
+    assert child.total_tick_count == 0  # type: ignore[unreachable]
+
+
+def test_for_each_refilled() -> None:
+    console.banner("ForEach - 0 elements, then 2")
+    child = py_trees.behaviours.Success(name="S")
+    blackboard = py_trees.blackboard.Client()
+    blackboard.register_key(key="element", access=py_trees.common.Access.READ)
+    blackboard.register_key(key="iterable", access=py_trees.common.Access.WRITE)
+    blackboard.iterable = []
+    decorator = py_trees.decorators.ForEach(name="ForEach", child=child, source_key="iterable", target_key="element")
+    decorator.tick_once()
+    assert decorator.status == py_trees.common.Status.SUCCESS
+
+    blackboard.iterable = [1, 2]
+    decorator.tick_once()
+    assert decorator.status == py_trees.common.Status.RUNNING
+    assert blackboard.element == 2  # type: ignore[unreachable]
+    decorator.tick_once()
+    assert decorator.status == py_trees.common.Status.SUCCESS
