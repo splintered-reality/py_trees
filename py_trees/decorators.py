@@ -920,15 +920,18 @@ class ForEach(Decorator):
             a reference to itself or a behaviour in its child subtree
         """
         if self.status != common.Status.RUNNING:
-            self._load()
-        if self._exhausted:
-            # ignore the child
-            yield from behaviour.Behaviour.tick(self)
-        else:
-            yield from super().tick()
+            self.initialise()
+            if self._exhausted:
+                # no items, ignore the child
+                self.stop(common.Status.SUCCESS)
+                yield self
+                return
+            # already initialised
+            self.status = common.Status.RUNNING
+        yield from super().tick()
 
-    def _load(self) -> None:
-        """Load the iterable from the blackboard and advance to its first item."""
+    def initialise(self) -> None:
+        """Reset iteration on first tick."""
         iterable = self.blackboard.get(self.source_key) or []
         if not isinstance(iterable, Iterable):
             raise TypeError(f"[{self.name}] source_key '{self.source_key}' is not an iterable")
@@ -949,7 +952,7 @@ class ForEach(Decorator):
     def update(self) -> common.Status:
         """Execute the child for the current item and manage iteration state."""
         if self._exhausted:
-            # no items at all
+            # no more items left
             return common.Status.SUCCESS
 
         child_status = self.decorated.status
