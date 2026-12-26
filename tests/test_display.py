@@ -208,11 +208,12 @@ def test_dot_tree_names_with_colons_and_keywords() -> None:
     root = py_trees.composites.Sequence(name="root", memory=True)
     root.add_children([py_trees.behaviours.Success(name=name) for name in names])
 
-    (graph,) = pydot.graph_from_dot_data(py_trees.display.dot_tree(root).to_string())
+    graphs = pydot.graph_from_dot_data(py_trees.display.dot_tree(root).to_string())
+    assert graphs is not None
 
-    destinations = [edge.get_destination() for edge in graph.get_edges()]
+    destinations = [edge.get_destination() for edge in graphs[0].get_edges()]
     assert destinations == [f'"{name}"' for name in names]
-    assert set(destinations) <= {node.get_name() for node in graph.get_nodes()}
+    assert set(destinations) <= {node.get_name() for node in graphs[0].get_nodes()}
 
 
 def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
