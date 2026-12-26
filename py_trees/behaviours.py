@@ -465,7 +465,7 @@ class UnsetBlackboardVariable(behaviour.Behaviour):
         if self.blackboard.unset(self.key):
             self.feedback_message = f"'{self.key}' found and removed"
         else:
-            self.feedback_message = "'{}' not found, nothing to remove"
+            self.feedback_message = f"'{self.key}' not found, nothing to remove"
         return common.Status.SUCCESS
 
 
