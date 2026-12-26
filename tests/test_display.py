@@ -14,6 +14,7 @@ import xml.etree.ElementTree
 from unittest import mock
 
 import pydot
+import pytest
 
 import py_trees
 import py_trees.console as console
@@ -224,3 +225,15 @@ def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
     assert {"check", "hidden", "/x", "/y"} <= set(node_names)
     edges = {(str(edge.get_source()).strip('"'), str(edge.get_destination()).strip('"')) for edge in graph.get_edges()}
     assert {("/x", "check"), ("/y", "hidden")} <= edges
+
+
+@pytest.mark.parametrize("filter_argument", ["key_filter", "client_filter"])
+def test_blackboard_empty_filter_selects_nothing(filter_argument: str) -> None:
+    """An empty filter, as from a tick that visits no blackboard user, shows no keys."""
+    py_trees.blackboard.Blackboard.clear()
+    client = py_trees.blackboard.Client(name="client")
+    client.register_key(key="secret", access=py_trees.common.Access.WRITE)
+    client.secret = 42
+
+    assert "/secret" not in py_trees.display.unicode_blackboard(**{filter_argument: set()})
+    assert "/secret" in py_trees.display.unicode_blackboard()

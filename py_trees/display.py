@@ -873,13 +873,13 @@ def _generate_text_blackboard(
         blackboard.Blackboard.metadata if display_only_key_metadata else None
     )
 
-    if key_filter:
+    if key_filter is not None:
         if isinstance(key_filter, list):
             key_filter = set(key_filter)
         all_keys = blackboard.Blackboard.keys() & key_filter
-    elif regex_filter:
+    elif regex_filter is not None:
         all_keys = blackboard.Blackboard.keys_filtered_by_regex(regex_filter)
-    elif client_filter:
+    elif client_filter is not None:
         all_keys = blackboard.Blackboard.keys_filtered_by_clients(client_filter)
     else:
         all_keys = blackboard.Blackboard.keys()
@@ -892,11 +892,11 @@ def _generate_text_blackboard(
 
     title = "Clients" if display_only_key_metadata else "Data"
     s = console.green + _symbols["space"] * indent + f"Blackboard {title}\n" + console.reset
-    if key_filter:
+    if key_filter is not None:
         s += _symbols["space"] * (indent + 2) + f"Filter: '{key_filter}'\n"
-    elif regex_filter:
+    elif regex_filter is not None:
         s += _symbols["space"] * (indent + 2) + f"Filter: '{regex_filter}'\n"
-    elif client_filter:
+    elif client_filter is not None:
         s += _symbols["space"] * (indent + 2) + f"Filter: {str(client_filter)}\n"
     for line in generate_lines(blackboard_storage, blackboard_metadata, indent):
         s += f"{line}"
