@@ -202,6 +202,20 @@ def test_render_dot_tree_unicode_names(tmp_path: pathlib.Path) -> None:
     assert "动作一" in dot
 
 
+def test_dot_tree_names_with_colons_and_keywords() -> None:
+    """Graphviz reads an unquoted colon as a port and a keyword as a statement."""
+    names = ["go: kitchen", "go: hall", "node"]
+    root = py_trees.composites.Sequence(name="root", memory=True)
+    root.add_children([py_trees.behaviours.Success(name=name) for name in names])
+
+    graphs = pydot.graph_from_dot_data(py_trees.display.dot_tree(root).to_string())
+    assert graphs is not None
+
+    destinations = [edge.get_destination() for edge in graphs[0].get_edges()]
+    assert destinations == [f'"{name}"' for name in names]
+    assert set(destinations) <= {node.get_name() for node in graphs[0].get_nodes()}
+
+
 def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
     """Behaviours that are not drawn keep their blackboard client as a separate node."""
     py_trees.blackboard.Blackboard.clear()
