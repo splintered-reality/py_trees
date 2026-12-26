@@ -887,6 +887,8 @@ class ForEach(Decorator):
     On initialization, the iterable is loaded from the blackboard and an
     iterator is created. Every time the child succeeds, we advance to
     the next item. We keep running until the iterable is exhausted.
+    If there are no items, the child is not ticked and the decorator
+    returns :data:`~py_trees.common.Status.SUCCESS`.
     """
 
     def __init__(self, name: str, child: behaviour.Behaviour, source_key: str, target_key: str):
@@ -909,6 +911,24 @@ class ForEach(Decorator):
         self._current_item: typing.Any | None = None
         # tracked separately, since None is a valid item
         self._exhausted = True
+
+    def tick(self) -> typing.Iterator[behaviour.Behaviour]:
+        """
+        Tick the child, unless there is no item for it.
+
+        Yields:
+            a reference to itself or a behaviour in its child subtree
+        """
+        if self.status != common.Status.RUNNING:
+            self.initialise()
+            if self._exhausted:
+                # no items, ignore the child
+                self.stop(common.Status.SUCCESS)
+                yield self
+                return
+            # already initialised
+            self.status = common.Status.RUNNING
+        yield from super().tick()
 
     def initialise(self) -> None:
         """Reset iteration on first tick."""
