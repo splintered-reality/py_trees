@@ -239,7 +239,7 @@ def is_instance_of_type(value: Any, expected_type: Any) -> bool:
 
     Extends Python's isinstance() to check for generic types, such as lists.
 
-    Currently this only supports basic types (int, float, etc.) and the generic types Union and list.
+    Currently this only supports basic types (int, float, etc.) and the generic types Union, list and tuple.
     Add additional type support as needed.
 
     Args:
@@ -265,6 +265,10 @@ def is_instance_of_type(value: Any, expected_type: Any) -> bool:
             return False
         if origin is list and args:
             return all(is_instance_of_type(v, args[0]) for v in value)
+        if origin is tuple and args:
+            if len(args) == 2 and args[1] is Ellipsis:
+                return all(is_instance_of_type(v, args[0]) for v in value)
+            return len(value) == len(args) and all(map(is_instance_of_type, value, args))
         raise NotImplementedError(f"Type checking for generic type '{origin}' is not implemented.")
     else:
         return isinstance(value, expected_type)
