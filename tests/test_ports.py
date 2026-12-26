@@ -75,6 +75,15 @@ class TestIsInstanceOfType(unittest.TestCase):
         self.assertFalse(is_instance_of_type("hello", T))
         self.assertFalse(is_instance_of_type([1, "2"], T))
 
+    def test_tuple(self) -> None:
+        self.assertTrue(is_instance_of_type((1.0, 2.0), tuple[float, float]))
+        self.assertFalse(is_instance_of_type((1.0,), tuple[float, float]))
+        self.assertFalse(is_instance_of_type((1.0, "2"), tuple[float, float]))
+        self.assertFalse(is_instance_of_type([1.0, 2.0], tuple[float, float]))
+        self.assertTrue(is_instance_of_type((), tuple[int, ...]))
+        self.assertTrue(is_instance_of_type((1, 2, 3), tuple[int, ...]))
+        self.assertFalse(is_instance_of_type((1, "2"), tuple[int, ...]))
+
     def test_not_implemented_for_dict(self) -> None:
         with self.assertRaises(NotImplementedError):
             is_instance_of_type({"a": 1}, dict[str, int])
