@@ -89,3 +89,23 @@ def test_snapshot_visitor_reports_remapped_keys() -> None:
     tree.tick()
 
     assert snapshot_visitor.visited_blackboard_keys == {"/global", "/plain"}
+
+
+def test_snapshot_visitor_reports_for_each_keys() -> None:
+    console.banner("Snapshot Visitor ForEach Keys")
+    py_trees.blackboard.Blackboard.clear()
+    py_trees.blackboard.Blackboard.set("waypoints", ["dock", "door"])
+    root = py_trees.decorators.ForEach(
+        name="ForEach",
+        child=py_trees.behaviours.Success(name="Success"),
+        source_key="waypoints",
+        target_key="target",
+    )
+    tree = py_trees.trees.BehaviourTree(root)
+    snapshot_visitor = py_trees.visitors.SnapshotVisitor()
+    tree.visitors.append(snapshot_visitor)
+
+    tree.tick()
+
+    assert snapshot_visitor.visited_blackboard_keys == {"/waypoints", "/target"}
+    assert snapshot_visitor.visited_blackboard_client_ids == {root.blackboard.id()}
