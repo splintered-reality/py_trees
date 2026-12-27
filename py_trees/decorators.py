@@ -904,7 +904,7 @@ class ForEach(Decorator):
         super().__init__(name=name, child=child)
         self.source_key = source_key
         self.target_key = target_key
-        self.blackboard = blackboard.Client(name=name)
+        self.blackboard = self.attach_blackboard_client(self.name)
         self.blackboard.register_key(key=self.source_key, access=common.Access.READ)
         self.blackboard.register_key(key=self.target_key, access=common.Access.WRITE)
         self._iterator: typing.Iterator | None = None

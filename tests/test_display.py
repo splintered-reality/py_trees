@@ -240,6 +240,24 @@ def test_dot_tree_blackboard_variables_with_hidden_behaviours() -> None:
     assert {("/x", "check"), ("/y", "hidden")} <= edges
 
 
+def test_dot_tree_blackboard_variables_of_for_each() -> None:
+    """The variables of a ForEach are connected to its own node, also if another behaviour has the same name."""
+    py_trees.blackboard.Blackboard.clear()
+    root = py_trees.composites.Sequence(name="root", memory=True)
+    for index in (1, 2):
+        child = py_trees.behaviours.Success(name=f"child {index}")
+        root.add_child(
+            py_trees.decorators.ForEach(name="each", child=child, source_key=f"in_{index}", target_key=f"out_{index}")
+        )
+
+    graph = py_trees.display.dot_tree(root, with_blackboard_variables=True)
+
+    edges = {(str(edge.get_source()).strip('"'), str(edge.get_destination()).strip('"')) for edge in graph.get_edges()}
+    assert {("/in_1", "each"), ("each", "/out_1"), ("/in_2", "each*"), ("each*", "/out_2")} <= edges
+    (subgraph,) = graph.get_subgraphs()
+    assert {node.get_name().strip('"') for node in subgraph.get_nodes()}.isdisjoint({"each", "each*"})
+
+
 def test_blackboard_empty_filter_selects_nothing() -> None:
     """An empty filter, as from a tick that visits no blackboard user, shows no keys."""
     py_trees.blackboard.Blackboard.clear()
