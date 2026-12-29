@@ -1,6 +1,38 @@
 Release Notes
 =============
 
+Forthcoming
+-----------
+* [decorators] Attach the blackboard client of ForEach (`#549 <https://github.com/splintered-reality/py_trees/issues/549>`_)
+* [display] Quote colons and keywords in dot_tree node names (`#547 <https://github.com/splintered-reality/py_trees/issues/547>`_)
+* [display] Show no keys for an empty blackboard filter (`#548 <https://github.com/splintered-reality/py_trees/issues/548>`_)
+* [decorators] ForEach no longer ticks its child without an item (`#544 <https://github.com/splintered-reality/py_trees/issues/544>`_)
+* [blackboard] Read keys named like client attributes with get (`#546 <https://github.com/splintered-reality/py_trees/issues/546>`_)
+* [ports] Check the values of tuple ports (`#545 <https://github.com/splintered-reality/py_trees/issues/545>`_)
+* [behaviours] Name the missing variable in the UnsetBlackboardVariable message (`#543 <https://github.com/splintered-reality/py_trees/issues/543>`_)
+* [display] Fix KeyError in dot_tree with blackboard variables and hidden behaviours (`#542 <https://github.com/splintered-reality/py_trees/issues/542>`_)
+* [docs] Fix examples that raise with the current API (`#541 <https://github.com/splintered-reality/py_trees/issues/541>`_)
+* [decorators] Count only interrupts of a running Count (`#540 <https://github.com/splintered-reality/py_trees/issues/540>`_)
+* [visitors] Report remapped keys in SnapshotVisitor (`#539 <https://github.com/splintered-reality/py_trees/issues/539>`_)
+* [composites] Tick a memory selector after its running child is gone (`#538 <https://github.com/splintered-reality/py_trees/issues/538>`_)
+* [decorators] ForEach no longer stops at a None item (`#537 <https://github.com/splintered-reality/py_trees/issues/537>`_)
+* [utils] Keep truncate output within short display widths (`#536 <https://github.com/splintered-reality/py_trees/issues/536>`_)
+* [blackboard] Set nested names of two or more levels (`#535 <https://github.com/splintered-reality/py_trees/issues/535>`_)
+* [blackboard] ActivityStream keeps the newest items (`#532 <https://github.com/splintered-reality/py_trees/issues/532>`_)
+* [composites] Check the parent before add_child appends (`#534 <https://github.com/splintered-reality/py_trees/issues/534>`_)
+* [ports] Convert tuple[T, ...] and check fixed tuple length (`#533 <https://github.com/splintered-reality/py_trees/issues/533>`_)
+* [blackboard] Clean up after garbage collected clients and port nodes (`#527 <https://github.com/splintered-reality/py_trees/issues/527>`_)
+* [ports] Read each constructor's type hints only once (`#526 <https://github.com/splintered-reality/py_trees/issues/526>`_)
+* [display] Write dot graphs as UTF-8 (`#437 <https://github.com/splintered-reality/py_trees/issues/437>`_) (`#524 <https://github.com/splintered-reality/py_trees/issues/524>`_)
+* [ports] Fix strip_trailing_uuid4 (`#525 <https://github.com/splintered-reality/py_trees/issues/525>`_)
+* [ports] Allow Any types in output ports (`#523 <https://github.com/splintered-reality/py_trees/issues/523>`_)
+* [docs] Fix argument names in docstrings (`#520 <https://github.com/splintered-reality/py_trees/issues/520>`_)
+* [decorators] Retry now returns INVALID when the child is INVALID (`#519 <https://github.com/splintered-reality/py_trees/issues/519>`_)
+* [infra] Run CI on push as well (`#518 <https://github.com/splintered-reality/py_trees/issues/518>`_)
+* [ports] Add behaviour and name to port parsing error messages (`#517 <https://github.com/splintered-reality/py_trees/issues/517>`_)
+* [infra] Add CI workflow to automatically publish to PyPi (`#516 <https://github.com/splintered-reality/py_trees/issues/516>`_)
+* Contributors: Erik Holum, Filip Grčar, KunyQi, Lim Jooyoung, Maidul Hasan Masum, Mark Colley, Mert Yaman, Rick, Sebastian Castro, Sidiq Moltafet, leeven6539
+
 2.6.0 (2026-09-10)
 ------------------
 * [ports] Do not raise error if a port value starts with a `/` (`#514 <https://github.com/splintered-reality/py_trees/issues/514>`_)
