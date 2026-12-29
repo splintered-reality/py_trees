@@ -1,6 +1,6 @@
 # PyTrees
 
-[[About](#about)] [[What's New?](#whats-new)] [[Documentation](#documentation)] [[Getting Started](#getting-started)] [[Next Steps](#next-steps)] [[Maintainers](#maintainers)] [[Acknowledgments](#acknowledgments)] [[Releases](#releases)]
+[[About](#about)] [[Documentation](#documentation)] [[Getting Started](#getting-started)] [[Next Steps](#next-steps)] [[Maintainers](#maintainers)] [[Acknowledgments](#acknowledgments)] [[Releases](#releases)]
 
 ----
 
@@ -36,11 +36,13 @@ $ uv sync
 
 # Explore the demos
 $ uv run py-trees-demo-<tab>-<tab>
-py-trees-demo-action-behaviour            py-trees-demo-context-switching           py-trees-demo-logging
-py-trees-demo-behaviour-lifecycle         py-trees-demo-display-modes               py-trees-demo-pick-up-where-you-left-off
-py-trees-demo-blackboard                  py-trees-demo-dot-graphs                  py-trees-demo-selector
-py-trees-demo-blackboard-namespaces       py-trees-demo-either-or                   py-trees-demo-sequence
-py-trees-demo-blackboard-remappings       py-trees-demo-eternal-guard               py-trees-demo-tree-stewardship
+py-trees-demo-action-behaviour            py-trees-demo-dot-graphs                  py-trees-demo-ports-remapping
+py-trees-demo-behaviour-lifecycle         py-trees-demo-either-or                   py-trees-demo-ports-xml-tree
+py-trees-demo-blackboard                  py-trees-demo-eternal-guard               py-trees-demo-selector
+py-trees-demo-blackboard-namespaces       py-trees-demo-logging                     py-trees-demo-sequence
+py-trees-demo-blackboard-remappings       py-trees-demo-pick-up-where-you-left-off  py-trees-demo-tree-stewardship
+py-trees-demo-context-switching           py-trees-demo-ports-basic
+py-trees-demo-display-modes               py-trees-demo-ports-nested-subtrees
 $ uv run py-trees-demo-blackboard
 ...
 
@@ -122,16 +124,16 @@ Contributors are welcome to add themselves here in future PRs.
 [python38-image]: https://img.shields.io/badge/python-3.8-green.svg?style=plastic
 [python38-docs]: https://docs.python.org/3.8/
 
-[devel-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml/badge.svg
-[devel-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml
-[2.6.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml/badge.svg?branch=release/2.6.x
-[2.6.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml
-[2.5.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml/badge.svg?branch=release/2.5.x
-[2.5.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml
-[2.4.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml/badge.svg?branch=release/2.4.x
-[2.4.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml
-[2.3.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml/badge.svg?branch=release/2.3.x
-[2.3.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/pre-merge.yaml
+[devel-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml/badge.svg
+[devel-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml
+[2.6.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml/badge.svg?branch=release/2.6.x
+[2.6.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml
+[2.5.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml/badge.svg?branch=release/2.5.x
+[2.5.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml
+[2.4.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml/badge.svg?branch=release/2.4.x
+[2.4.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml
+[2.3.x-build-status-image]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml/badge.svg?branch=release/2.3.x
+[2.3.x-build-status]: https://github.com/splintered-reality/py_trees/actions/workflows/ci.yaml
 
 [docs-devel]: http://py-trees.readthedocs.io/
 [docs-2.6.x]: http://py-trees.readthedocs.io/en/release-2.6.x/
