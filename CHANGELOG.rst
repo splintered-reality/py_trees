@@ -1,8 +1,8 @@
 Release Notes
 =============
 
-Forthcoming
------------
+2.6.1 (2026-12-29)
+------------------
 * [decorators] Attach the blackboard client of ForEach (`#549 <https://github.com/splintered-reality/py_trees/issues/549>`_)
 * [display] Quote colons and keywords in dot_tree node names (`#547 <https://github.com/splintered-reality/py_trees/issues/547>`_)
 * [display] Show no keys for an empty blackboard filter (`#548 <https://github.com/splintered-reality/py_trees/issues/548>`_)
