@@ -8,7 +8,7 @@ This project uses [uv](https://docs.astral.sh/uv/). Once it's installed, `uv syn
 gets you a fully provisioned environment.
 
 Refer to [DEVELOPING.md](./DEVELOPING.md) and the
-[README - Getting Started](../README.md#getting-started) for details.
+[README - Getting Started](./README.md#getting-started) for details.
 
 ## Pull Requests
 
@@ -39,7 +39,7 @@ If no-one has self-assigned or commented in a reasonable time window, feel free 
 CI get cranky on a variety of things - if it complains, make sure your PR is passing the following checks locally.
 
 * [Test-Lint-Format](./DEVELOPING.md#test-format-lint)
-* [Make Docs](./DEVELOPING#documentation)
+* [Make Docs](./DEVELOPING.md#documentation)
 
 Once the large button has gone `GREEN`, you or the reviewer may merge the pull request.
 
